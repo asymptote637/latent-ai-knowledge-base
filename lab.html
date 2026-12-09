@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交互实验室：SGD / Momentum / Adam 优化器对比 — 潜空间 LATENT</title>
+<meta name="description" content="在同一个病态二次损失曲面上实时对比 SGD、Momentum 与 Adam 的收敛轨迹，调整学习率观察震荡、绕路与发散，理解曲率对优化器的影响。">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#f5f3ec">
+<link rel="canonical" href="https://37kp0wrm7x35yzc3l5n.traesite.cn/lab.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='20' fill='%23245b47' text-anchor='middle'%3E%E2%88%87%3C/text%3E%3C/svg%3E" media="(prefers-color-scheme: light)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='20' fill='%238fc79e' text-anchor='middle'%3E%E2%88%87%3C/text%3E%3C/svg%3E" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/style.css" as="style">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style-v4.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="潜空间 LATENT">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="交互实验室：SGD / Momentum / Adam 优化器对比">
+<meta property="og:description" content="同一损失曲面上的三种优化轨迹，可实时调整学习率。">
+<meta property="og:url" content="https://37kp0wrm7x35yzc3l5n.traesite.cn/lab.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="交互实验室：SGD / Momentum / Adam 优化器对比">
+<meta name="twitter:description" content="同一损失曲面上的三种优化轨迹，可实时调整学习率。">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","name":"交互实验室：SGD / Momentum / Adam 优化器对比","url":"https://37kp0wrm7x35yzc3l5n.traesite.cn/lab.html","description":"在二次损失曲面上实时对比三种优化器的收敛轨迹。","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","name":"潜空间 LATENT","url":"https://37kp0wrm7x35yzc3l5n.traesite.cn/"}}
+</script>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+
+<header class="nav">
+  <a class="skip-link" href="#main">跳到正文</a>
+  <a class="brand" href="index.html">
+    <span class="brand-mark">∇</span>
+    <span class="brand-text">潜空间<em>LATENT</em></span>
+  </a>
+  <nav class="nav-links">
+    <a href="index.html">首页</a>
+    <a href="algorithms.html">算法库</a>
+    <a href="training.html">训练</a>
+    <a href="lab.html" class="active">实验室</a>
+  </nav>
+  <button class="search-trigger" type="button" data-search-open aria-label="搜索全站内容">
+    搜索 <kbd>⌘K</kbd>
+  </button>
+  <div class="nav-meta"><span class="dot"></span>持续更新 · 2026</div>
+</header>
+
+<main id="main">
+  <section class="page-hero">
+    <div class="wrap">
+      <div class="eyebrow reveal">Lab / 交互实验室</div>
+      <h1 class="reveal" style="--d:60ms">同一条曲面，<em>三种走法</em></h1>
+      <p class="lede reveal" style="--d:120ms">
+        一个病态的二次损失曲面，三个优化器从同一点出发。调整学习率，观察谁在震荡、谁在绕路、谁最先到达谷底。
+        所有轨迹都是实时按更新公式逐步计算的，没有任何预设动画。
+      </p>
+      <div class="meta-row reveal" style="--d:180ms">
+        <span>实验 <b>01</b></span>
+        <span>优化器 <b>03</b></span>
+        <span>最大步数 <b>240</b></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="border-top:0">
+    <div class="wrap">
+      <div class="lab-shell reveal">
+        <div class="lab-canvas-wrap">
+          <canvas id="labCanvas" width="720" height="720" aria-label="SGD、Momentum 与 Adam 在同一损失曲面上的轨迹对比"></canvas>
+        </div>
+
+        <aside class="lab-side">
+          <div>
+            <h4>Optimizers</h4>
+            <div class="legend" style="margin-top:14px">
+              <div><i style="background:#e9e6da"></i>SGD<b>无状态</b></div>
+              <div><i style="background:#f4a261"></i>Momentum<b>β 0.9</b></div>
+              <div><i style="background:#cdf74b"></i>Adam<b>0.9 / 0.999</b></div>
+            </div>
+          </div>
+
+          <div class="slider-box">
+            <h4>Learning Rate</h4>
+            <div class="row"><span>η</span><output id="lrValue">0.150</output></div>
+            <input id="lrRange" type="range" min="0.01" max="0.5" step="0.005" value="0.15">
+          </div>
+
+          <div class="lab-actions">
+            <button class="btn" id="playBtn">暂停</button>
+            <button class="btn" id="resetBtn">重置</button>
+          </div>
+
+          <div class="lab-readout" id="labReadout">步数 0</div>
+
+          <p class="calc-note">
+            曲面：f(θ) = ½(θ₁² + 1.8θ₁θ₂ + 6θ₂²)。
+            两个方向的曲率相差约 7 倍，因此对固定步长极不友好。
+          </p>
+        </aside>
+      </div>
+
+      <div class="hint-grid">
+        <div class="reveal">
+          <h4>把 η 调到 0.02</h4>
+          <p>SGD 会沿着狭长方向极慢地爬行，Adam 依然保持每个坐标约 η 的步长，差距最大。</p>
+        </div>
+        <div class="reveal" style="--d:60ms">
+          <h4>把 η 拉到 0.45</h4>
+          <p>超过 2/λₘₐₓ 后 SGD 开始来回震荡甚至发散，Momentum 会因为速度累积更早爆掉。</p>
+        </div>
+        <div class="reveal" style="--d:120ms">
+          <h4>盯住轨迹形状</h4>
+          <p>SGD 的折线贴近最陡方向；Momentum 走弧线并冲过头；Adam 的步长按坐标归一，路径更"方"。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">01</span> Reading</div>
+        <div>
+          <h2 class="sec-title reveal">这张图在说什么</h2>
+          <p class="sec-sub reveal" style="--d:80ms">
+            损失曲面的等高线是椭圆。椭圆的长短轴比就是条件数，它直接决定固定步长方法的收敛速度。
+          </p>
+        </div>
+      </div>
+
+      <div class="parallel-grid">
+        <div class="reveal">
+          <h4>SGD</h4>
+          <strong>只看当下梯度</strong>
+          <p>在陡方向走得快，在平方向走得慢。稳定上界是 2/λₘₐₓ，但满足它时平方向几乎不动。</p>
+        </div>
+        <div class="reveal" style="--d:60ms">
+          <h4>Momentum</h4>
+          <strong>累积历史方向</strong>
+          <p>平坦方向的梯度虽小但符号一致，会持续累积；震荡方向的正负梯度互相抵消。</p>
+        </div>
+        <div class="reveal" style="--d:120ms">
+          <h4>Adam</h4>
+          <strong>按坐标归一化</strong>
+          <p>用二阶矩估计抵消曲率差异，每个坐标的有效步长接近 η，因此对条件数不敏感。</p>
+        </div>
+        <div class="reveal" style="--d:180ms">
+          <h4>代价</h4>
+          <strong>状态与显存</strong>
+          <p>Momentum 多一份状态，Adam 多两份。规模上去之后，这些状态的显存才是真正的约束。</p>
+        </div>
+      </div>
+
+      <p class="sec-sub reveal" style="--d:220ms; margin-top:36px; max-width:72ch">
+        真实网络的损失曲面不是二次型，还有鞍点、平坦区与随机噪声。但"曲率差异导致收敛速度差异"这条结论依然成立，
+        这也是自适应方法在 Transformer 上成为默认选择的原因。继续阅读：
+        <a href="algorithms.html#adamw" style="color:var(--accent); border-bottom:1px solid rgba(205,247,75,.4)">AdamW 条目</a>、
+        <a href="training.html#hyperparams" style="color:var(--accent); border-bottom:1px solid rgba(205,247,75,.4)">超参数速查</a>。
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-word">潜<em>空间</em></div>
+        <p class="small">把深度学习的每一步拆到可以复现为止。内容持续修订，最后更新于 2026-11-19。</p>
+      </div>
+      <div>
+        <h5>Index</h5>
+        <ul>
+          <li><a href="algorithms.html">算法库</a></li>
+          <li><a href="training.html">训练手册</a></li>
+          <li><a href="lab.html">交互实验室</a></li>
+          <li><a href="index.html#roadmap">学习路径</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Topics</h5>
+        <ul>
+          <li><a href="algorithms.html#optimizers">优化器</a></li>
+          <li><a href="algorithms.html#architectures">网络架构</a></li>
+          <li><a href="algorithms.html#efficient">高效训练</a></li>
+          <li><a href="training.html#troubleshoot">故障排查</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 LATENT · 潜空间</span>
+      <span>Built for people who read the source.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/app.js" defer></script>
+</body>
+</html>

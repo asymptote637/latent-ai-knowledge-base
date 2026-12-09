@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>潜空间 LATENT — AI 算法与模型训练中文知识库</title>
+<meta name="description" content="面向工程师的中文 AI 知识库：23 条算法条目、六阶段大模型训练手册与交互式优化器实验，覆盖梯度下降、Transformer、LoRA、DPO 与分布式训练。">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#f5f3ec">
+<link rel="canonical" href="https://37kp0wrm7x35yzc3l5n.traesite.cn/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='20' fill='%23245b47' text-anchor='middle'%3E%E2%88%87%3C/text%3E%3C/svg%3E" media="(prefers-color-scheme: light)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='20' fill='%238fc79e' text-anchor='middle'%3E%E2%88%87%3C/text%3E%3C/svg%3E" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/style.css" as="style">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style-v4.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="潜空间 LATENT">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="潜空间 LATENT — AI 算法与模型训练中文知识库">
+<meta property="og:description" content="23 条算法条目、六阶段训练手册与交互式优化器实验。">
+<meta property="og:url" content="https://37kp0wrm7x35yzc3l5n.traesite.cn/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="潜空间 LATENT — AI 算法与模型训练中文知识库">
+<meta name="twitter:description" content="23 条算法条目、六阶段训练手册与交互式优化器实验。">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"潜空间 LATENT","alternateName":"LATENT AI 知识库","url":"https://37kp0wrm7x35yzc3l5n.traesite.cn/","description":"面向工程师的中文 AI 知识库：算法原理、训练流程与工程实践。","inLanguage":"zh-CN"}
+</script>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+
+<header class="nav">
+  <a class="skip-link" href="#main">跳到正文</a>
+  <a class="brand" href="index.html">
+    <span class="brand-mark">∇</span>
+    <span class="brand-text">潜空间<em>LATENT</em></span>
+  </a>
+  <nav class="nav-links">
+    <a href="index.html" class="active">首页</a>
+    <a href="algorithms.html">算法库</a>
+    <a href="training.html">训练</a>
+    <a href="lab.html">实验室</a>
+  </nav>
+  <button class="search-trigger" type="button" data-search-open aria-label="搜索全站内容">
+    搜索 <kbd>⌘K</kbd>
+  </button>
+  <div class="nav-meta"><span class="dot"></span>持续更新 · 2026</div>
+</header>
+
+<main id="main">
+  <!-- ================= 首屏 ================= -->
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div>
+        <div class="eyebrow reveal">AI Knowledge Base — 算法 · 训练 · 工程</div>
+        <h1 class="hero-title reveal" style="--d:60ms">
+          <span class="line">把每一次</span>
+          <span class="line"><em>梯度更新</em>讲清楚。</span>
+        </h1>
+        <p class="hero-lede reveal" style="--d:140ms">
+          一个写给工程师的中文 AI 知识库。从一行梯度下降，到千卡集群上的预训练配方——
+          公式怎么来、代码怎么写、显存在哪炸、指标为何不动，都在这里拆开讲。
+        </p>
+        <div class="hero-actions reveal" style="--d:220ms">
+          <a class="btn btn-primary" href="algorithms.html">进入算法库 <span class="arrow">→</span></a>
+          <a class="btn" href="lab.html">打开实验室 <span class="arrow">→</span></a>
+        </div>
+        <div class="hero-stats reveal" style="--d:300ms">
+          <div class="stat"><b>23</b><span>算法条目</span></div>
+          <div class="stat"><b>06</b><span>训练阶段</span></div>
+          <div class="stat"><b>01</b><span>交互实验</span></div>
+        </div>
+        <div class="hero-meta reveal" style="--d:360ms">
+          <span>最后更新 2026-11-19</span>
+          <a href="#changelog">更新日志</a>
+          <span>内容以可复现为准</span>
+        </div>
+      </div>
+
+      <div class="reveal" style="--d:180ms">
+        <div class="plot">
+          <span class="tick tl">Loss Surface / 损失曲面</span>
+          <div class="plot-opts" role="group" aria-label="切换优化器">
+            <button type="button" data-opt="momentum" aria-pressed="true">Momentum</button>
+            <button type="button" data-opt="sgd" aria-pressed="false">SGD</button>
+            <button type="button" data-opt="adam" aria-pressed="false">AdamW</button>
+          </div>
+          <canvas id="heroCanvas" width="640" height="551" aria-label="二次损失曲面上的梯度下降轨迹示意图"></canvas>
+          <span class="tick br">Fig. 01</span>
+        </div>
+        <div class="plot-caption">
+          <span id="plotCaption" role="status" aria-live="polite">图 1 · Momentum：沿长轴加速，横向摆动被抑制</span>
+          <button class="plot-play" type="button" id="plotPlay" aria-pressed="false">播放</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 跑马灯 -->
+  <div class="ticker">
+    <div class="ticker-track">
+      <span>Gradient Descent</span><span>Backpropagation</span><span>Attention</span><span>Transformer</span><span>RMSNorm</span><span>LoRA</span><span>RLHF</span><span>DPO</span><span>GRPO</span><span>MoE</span><span>MLA</span><span>ZeRO-3</span><span>FP8</span><span>Ring Attention</span><span>Cosine Schedule</span><span>KV Cache</span>
+      <span>Gradient Descent</span><span>Backpropagation</span><span>Attention</span><span>Transformer</span><span>RMSNorm</span><span>LoRA</span><span>RLHF</span><span>DPO</span><span>GRPO</span><span>MoE</span><span>MLA</span><span>ZeRO-3</span><span>FP8</span><span>Ring Attention</span><span>Cosine Schedule</span><span>KV Cache</span>
+    </div>
+    <button class="ticker-toggle" type="button" id="tickerToggle" aria-pressed="false">暂停</button>
+  </div>
+
+  <!-- ================= 学习路径 ================= -->
+  <section class="section" id="roadmap">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">01</span> Roadmap</div>
+        <div>
+          <h2 class="sec-title reveal">四条主线，<em>从公式到集群</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">
+            这条路径不追求知识点罗列，而是让每一层都能落到一个可验证的产物上：
+            一次手推、一次复现、一次微调、一次评估。做完即掌握，而不是看过即遗忘。
+          </p>
+        </div>
+      </div>
+
+      <div class="roadmap">
+        <div class="stage reveal">
+          <div class="stage-top"><span class="stage-no" aria-hidden="true">01</span><span class="stage-hours">2–3 周</span></div>
+          <h3>数学与直觉</h3>
+          <p>先建立"梯度是方向、矩阵是变换、概率是取舍"三件事的直觉，再进入模型。</p>
+          <ul>
+            <li>线性代数：特征值、SVD、条件数</li>
+            <li>微积分：链式法则与雅可比矩阵</li>
+            <li>概率：极大似然、KL 散度、期望</li>
+            <li>信息论：交叉熵与困惑度</li>
+          </ul>
+          <div class="stage-out">产出：手推两层网络的完整反向传播</div>
+          <a class="stage-link" href="algorithms.html">进入算法库 <span>→</span></a>
+        </div>
+
+        <div class="stage reveal" style="--d:80ms">
+          <div class="stage-top"><span class="stage-no" aria-hidden="true">02</span><span class="stage-hours">3–4 周</span></div>
+          <h3>机器学习基础</h3>
+          <p>理解"模型在拟合什么、又在何时过拟合"，这是后面所有训练技巧的源头。</p>
+          <ul>
+            <li>线性／逻辑回归与正则化</li>
+            <li>树模型、集成与特征工程</li>
+            <li>偏差—方差分解</li>
+            <li>评估：AUC、F1、校准</li>
+          </ul>
+          <div class="stage-out">产出：独立完成一次端到端建模与误差分析</div>
+          <a class="stage-link" href="algorithms.html#losses">查看损失函数 <span>→</span></a>
+        </div>
+
+        <div class="stage reveal" style="--d:160ms">
+          <div class="stage-top"><span class="stage-no" aria-hidden="true">03</span><span class="stage-hours">5–6 周</span></div>
+          <h3>深度学习与架构</h3>
+          <p>把 MLP、卷积、注意力当作同一套"可微分模块"来看，逐个拆开实现。</p>
+          <ul>
+            <li>反向传播与计算图</li>
+            <li>归一化、残差、初始化</li>
+            <li>Attention 与 Transformer</li>
+            <li>混合精度与显存预算</li>
+          </ul>
+          <div class="stage-out">产出：从零实现一个可训练的小型 Transformer</div>
+          <a class="stage-link" href="algorithms.html#architectures">查看网络架构 <span>→</span></a>
+        </div>
+
+        <div class="stage reveal" style="--d:240ms">
+          <div class="stage-top"><span class="stage-no" aria-hidden="true">04</span><span class="stage-hours">持续</span></div>
+          <h3>大模型训练</h3>
+          <p>从单卡跑通走向多卡可用：数据配比、并行策略、微调与对齐、推理优化。</p>
+          <ul>
+            <li>预训练目标与数据管线</li>
+            <li>微调、对齐与并行细节收在训练手册</li>
+          </ul>
+          <div class="stage-out">产出：完成一次 LoRA 微调并给出可复现的评估报告</div>
+          <a class="stage-link" href="training.html">进入训练手册 <span>→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 算法索引 ================= -->
+  <section class="section" id="algorithms">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">02</span> Index</div>
+        <div>
+          <h2 class="sec-title reveal">算法索引，<em>按用途归档</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">
+            每条目包含：一句话定位、核心公式、直觉解释与工程要点。
+            先看公式，再看实现，最后看它在什么条件下会失效。
+          </p>
+        </div>
+      </div>
+
+      <div class="card-grid">
+        <a class="algo-card reveal" href="algorithms.html#sgd">
+          <span class="algo-id">OPT-01 / 优化器</span>
+          <h3>随机梯度下降<small>SGD</small></h3>
+          <p>最朴素的参数更新规则，也是理解动量、自适应方法一切变体的基准线。</p>
+          <div class="algo-formula" data-tex="\theta \leftarrow \theta - \eta \nabla L(\theta)" title="点击复制 LaTeX">θ ← θ − η · ∇L(θ)</div>
+        </a>
+        <a class="algo-card reveal" style="--d:60ms" href="algorithms.html#adamw">
+          <span class="algo-id">OPT-03 / 优化器</span>
+          <h3>AdamW<small>Adaptive Moment</small></h3>
+          <p>一阶矩与二阶矩的滑动估计，配合解耦权重衰减，是 Transformer 训练的事实默认项。</p>
+          <div class="algo-formula" data-tex="\theta \leftarrow \theta - \eta \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon}" title="点击复制 LaTeX">θ ← θ − η · m̂ / (√v̂ + ε)</div>
+        </a>
+        <a class="algo-card reveal" style="--d:120ms" href="algorithms.html#attention">
+          <span class="algo-id">ARC-04 / 架构</span>
+          <h3>缩放点积注意力<small>Scaled Dot-Product Attention</small></h3>
+          <p>用查询与键的相似度分配权重，让任意两个位置之间的信息一步可达。</p>
+          <div class="algo-formula" data-tex="\mathrm{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V" title="点击复制 LaTeX">softmax(QKᵀ / √d_k) · V</div>
+        </a>
+        <a class="algo-card reveal" style="--d:180ms" href="algorithms.html#transformer">
+          <span class="algo-id">ARC-05 / 架构</span>
+          <h3>Transformer 块<small>Pre-Norm Block</small></h3>
+          <p>注意力负责混合token，前馈网络负责逐位置变换，残差与归一化负责让深层可训练。</p>
+          <div class="algo-formula" data-tex="x \leftarrow x + \mathrm{FFN}(\mathrm{RMSNorm}(x))" title="点击复制 LaTeX">x ← x + FFN(RMSNorm(x))</div>
+        </a>
+        <a class="algo-card reveal" style="--d:240ms" href="algorithms.html#lora">
+          <span class="algo-id">EFF-01 / 高效训练</span>
+          <h3>低秩适配<small>LoRA</small></h3>
+          <p>冻结原权重，只训练两个小矩阵的乘积，把微调的显存需求压到原来的零头。</p>
+          <div class="algo-formula" data-tex="W + \Delta W = W + \frac{\alpha}{r}BA" title="点击复制 LaTeX">W + ΔW = W + (α/r)·BA</div>
+        </a>
+        <a class="algo-card reveal" style="--d:300ms" href="algorithms.html#dpo">
+          <span class="algo-id">LOS-04 / 对齐</span>
+          <h3>直接偏好优化<small>DPO</small></h3>
+          <p>把 RLHF 的两阶段压缩成一个分类式损失，不需要奖励模型，也不需要在线采样。</p>
+          <div class="algo-formula" data-tex="-\log\sigma\left(\beta\Delta\log\pi_\theta - \beta\Delta\log\pi_{\mathrm{ref}}\right)" title="点击复制 LaTeX">−log σ(β · Δlog π − β · Δlog π_ref)</div>
+        </a>
+      </div>
+
+      <div style="margin-top:32px">
+        <a class="btn" href="algorithms.html">查看全部 23 条 <span class="arrow">→</span></a>
+      </div>
+
+      <div class="mem-band reveal" id="memCalc">
+        <div class="mem-copy">
+          <h3>7B 全参微调，<em>显存花在哪</em></h3>
+          <p>按参数量、微调方式与训练精度估算单卡静态显存。激活按序列 2048、梯度检查点开启估算。</p>
+          <div class="mem-segs">
+            <div class="mem-seg" role="group" aria-label="模型参数量">
+              <button type="button" data-param="7" aria-pressed="true">7B</button>
+              <button type="button" data-param="14" aria-pressed="false">14B</button>
+              <button type="button" data-param="32" aria-pressed="false">32B</button>
+              <button type="button" data-param="70" aria-pressed="false">70B</button>
+            </div>
+            <div class="mem-seg" role="group" aria-label="微调方式">
+              <button type="button" data-method="full" aria-pressed="true">全参微调</button>
+              <button type="button" data-method="lora" aria-pressed="false">LoRA (r=16)</button>
+              <button type="button" data-method="qlora" aria-pressed="false">QLoRA (4-bit)</button>
+            </div>
+            <div class="mem-seg" role="group" aria-label="训练精度">
+              <button type="button" data-prec="bf16" aria-pressed="true">BF16</button>
+              <button type="button" data-prec="fp16" aria-pressed="false">FP16</button>
+            </div>
+          </div>
+          <div class="mem-total" id="memTotal" role="status" aria-live="polite">合计 <b>144 GB</b> · 单卡 80GB 放不下，需 2 张</div>
+          <p class="mem-note" id="memNote" hidden>FP16 与 BF16 显存占用相同，差别在数值稳定性与是否需要 loss scaling。</p>
+        </div>
+        <div>
+          <div class="mem-bar" id="memBar" role="img" aria-label="显存构成：权重 14 GB，梯度 14 GB，优化器状态 84 GB，激活 32 GB，合计 144 GB">
+            <i data-seg="weight" style="width:9.7%"></i>
+            <i data-seg="grad" style="width:9.7%"></i>
+            <i data-seg="opt" style="width:58.3%"></i>
+            <i data-seg="act" style="width:22.3%"></i>
+          </div>
+          <ul class="mem-legend">
+            <li><span><i style="background:var(--cool)"></i>权重</span><b id="memWeight">14 GB</b></li>
+            <li><span><i style="background:rgba(138,180,255,.5)"></i>梯度</span><b id="memGrad">14 GB</b></li>
+            <li><span><i style="background:var(--accent)"></i>主权重 + Adam 状态</span><b id="memOpt">84 GB</b></li>
+            <li><span><i style="background:var(--warm)"></i>激活（检查点）</span><b id="memAct">32 GB</b></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 训练流水线 ================= -->
+  <section class="section" id="pipeline">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">03</span> Pipeline</div>
+        <div>
+          <h2 class="sec-title reveal">一次大模型训练，<em>六个阶段</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">
+            大多数失败不在模型结构，而在阶段之间的衔接：数据没洗干净、评估集泄漏、
+            学习率没预热、显存在最后一个 checkpoint 前爆掉。
+          </p>
+        </div>
+      </div>
+
+      <div class="pipeline">
+        <div class="pipe reveal">
+          <div class="pipe-no" aria-hidden="true">01 / DATA</div>
+          <h4>数据准备</h4>
+          <p>去重、过滤、配比、分词，训练集的分布几乎决定了模型的上限。</p>
+          <div class="pipe-tags"><span>dedup</span><span>quality</span><span>Ring Attention</span></div>
+        </div>
+        <div class="pipe reveal" style="--d:60ms">
+          <div class="pipe-no" aria-hidden="true">02 / PRETRAIN</div>
+          <h4>预训练</h4>
+          <p>下一个 token 预测。核心是稳定：学习率预热、梯度裁剪、损失尖峰回滚。</p>
+          <div class="pipe-tags"><span>next-token</span><span>warmup</span><span>clip</span></div>
+        </div>
+        <div class="pipe reveal" style="--d:120ms">
+          <div class="pipe-no" aria-hidden="true">03 / SFT</div>
+          <h4>监督微调</h4>
+          <p>用指令—回答对把基座模型变成助手，注意只对回答部分计算损失。</p>
+          <div class="pipe-tags"><span>instruction</span><span>mask</span><span>LoRA</span></div>
+        </div>
+        <div class="pipe reveal" style="--d:180ms">
+          <div class="pipe-no" aria-hidden="true">04 / ALIGN</div>
+          <h4>偏好对齐</h4>
+          <p>用人类偏好数据调整输出倾向：RLHF 或更轻的 DPO 系列方法。</p>
+          <div class="pipe-tags"><span>RLHF</span><span>DPO</span><span>GRPO</span><span>β</span></div>
+        </div>
+        <div class="pipe reveal" style="--d:240ms">
+          <div class="pipe-no" aria-hidden="true">05 / EVAL</div>
+          <h4>评估</h4>
+          <p>困惑度只是起点。能力评测、回归测试、人工抽检三件套缺一不可。</p>
+          <div class="pipe-tags"><span>ppl</span><span>benchmark</span><span>human</span></div>
+        </div>
+        <div class="pipe reveal" style="--d:300ms">
+          <div class="pipe-no" aria-hidden="true">06 / SERVE</div>
+          <h4>部署推理</h4>
+          <p>量化、KV Cache、连续批处理，把训练出来的权重变成可用的吞吐。</p>
+          <div class="pipe-tags"><span>FP8</span><span>MLA</span><span>paged</span><span>batch</span></div>
+        </div>
+      </div>
+
+      <div style="margin-top:32px">
+        <a class="btn" href="training.html">查看完整训练手册 <span class="arrow">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 笔记 ================= -->
+  <section class="section" id="notes">
+    <div class="wrap">
+      <div class="sec-head sec-head--link">
+        <div class="sec-label"><span class="idx" aria-hidden="true">04</span> Notes</div>
+        <div>
+          <h2 class="sec-title reveal">精选笔记，<em>都是踩过的坑</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">展开阅读完整条目。这些问题在论文里通常只有一句话，在工程里能耗掉一整周。</p>
+          <a class="sec-link" href="training.html#troubleshoot">遇到训练报错？查看故障排查手册 →</a>
+        </div>
+      </div>
+
+      <div class="notes">
+        <details class="note reveal">
+          <summary>
+            <span class="note-meta">Note 01 · 优化器</span>
+            <span class="note-title">为什么 Adam 在 Transformer 上比 SGD 更稳？</span>
+            <span class="note-tag">Optimizer</span>
+            <span class="note-pluss">+</span>
+          </summary>
+          <div class="note-body">
+            <p>Transformer 里不同参数的梯度尺度差异极大：Embedding 的稀疏更新、LayerNorm 的 <code>γ</code>、注意力投影矩阵，
+              梯度量级可以差两三个数量级。SGD 用同一个标量学习率更新所有参数，等于让尺度大的参数主导训练。</p>
+            <p>Adam 的二阶矩估计为每个参数维护一个自适应分母：梯度长期偏小的方向获得更大的有效步长，
+              梯度剧烈震荡的方向被自动压小。这等价于对损失曲面做了一次对角 preconditioning。
+              代价是它需要额外的状态显存——每个参数两份 FP32，这也是 <strong>7B 模型全参 Adam 训练光优化器状态就要 ~56 GB</strong> 的原因（加上 28 GB FP32 主权重共 84 GB，与上方显存分布图一致）。</p>
+            <p>实践上：大模型预训练几乎默认 AdamW；只有在充分调参、且对显存与吞吐极度敏感时才考虑 SGD + Momentum。</p>
+          </div>
+        </details>
+
+        <details class="note reveal" style="--d:60ms">
+          <summary>
+            <span class="note-meta">Note 02 · 推理</span>
+            <span class="note-title">KV Cache 把显存花在哪了？</span>
+            <span class="note-tag">Inference</span>
+            <span class="note-pluss">+</span>
+          </summary>
+          <div class="note-body">
+            <p>解码阶段每生成一个 token，都要和全部历史 token 做注意力。为了避免重复计算，
+              把每层、每个头的 Key 与 Value 缓存下来，这就是 KV Cache。它的显存开销是：</p>
+            <p><code>2 · L · H · d_head · S · B · bytes</code>，其中 <code>L</code> 为层数、<code>H</code> 为 KV 头数、
+              <code>S</code> 为序列长度、<code>B</code> 为批大小。以 7B 模型（32 层、32 头、head dim 128、FP16）为例，
+              单条 4K 序列就要 <strong>约 1 GB</strong>；并发 32 条直接吃掉 32 GB。</p>
+            <p>这就是 MQA / GQA（减少 KV 头数）与 PagedAttention（按页分配、消除碎片）存在的原因。
+              估算显存时，权重只是第一项，KV Cache 往往才是并发上限的真正约束。</p>
+          </div>
+        </details>
+
+        <details class="note reveal" style="--d:120ms">
+          <summary>
+            <span class="note-meta">Note 03 · 微调</span>
+            <span class="note-title">LoRA 的秩 r 到底该选多少？</span>
+            <span class="note-tag">Fine-tuning</span>
+            <span class="note-pluss">+</span>
+          </summary>
+          <div class="note-body">
+            <p>秩越大，可训练容量越高，但收益迅速递减。经验区间：<strong>格式与风格适应 r = 8–16</strong>，
+              <strong>领域知识注入 r = 32–64</strong>，再往上通常需要同时放大 <code>alpha</code> 并增加数据量，否则只是更贵的等价解。</p>
+            <p>更重要的是作用位置：只调 <code>q, v</code> 是性价比基线；<code>q, k, v, o</code> 全调对复杂任务更稳；
+              连 FFN 一起调则接近全参微调的效果，但参数量翻倍。学习率一般取全参微调的 10 倍量级，
+              并在 <code>2e-4</code> 附近做一次小范围扫描。</p>
+            <p>判断是否该增大 r 的信号不是训练 loss，而是<strong>验证集上的任务指标是否饱和</strong>。</p>
+          </div>
+        </details>
+
+        <details class="note reveal" style="--d:180ms">
+          <summary>
+            <span class="note-meta">Note 04 · 工程</span>
+            <span class="note-title">混合精度里的 loss scale 在做什么？</span>
+            <span class="note-tag">Numerics</span>
+            <span class="note-pluss">+</span>
+          </summary>
+          <div class="note-body">
+            <p>FP16 的最小正规数约 <code>6e-5</code>，梯度回传时经常比它更小，直接下溢成 0，训练就悄悄停住了。
+              损失缩放的做法是：前向损失乘以一个大因子 <code>S</code>，反向梯度同比放大，更新前再除回来。</p>
+            <p>动态缩放会观察梯度是否出现 <code>inf / NaN</code>：出现就跳过这一步、把 <code>S</code> 减半；
+              连续若干步正常则把 <code>S</code> 翻倍。BF16 拥有和 FP32 相同的指数范围，
+              通常不需要 loss scaling——这是它在 LLM 训练中取代 FP16 的主要原因之一。</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 资源 ================= -->
+  <section class="section" id="resources">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">05</span> Library</div>
+        <div>
+          <h2 class="sec-title reveal">外部资料，<em>只留硬货</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">原文优先。读论文时先看方法图与实验设置，再回头补公式推导。</p>
+        </div>
+      </div>
+
+      <div class="res-grid">
+        <div class="res-col reveal">
+          <h4>Papers</h4>
+          <p>改写了这个领域的八篇原文。</p>
+          <ul>
+            <li><a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener"><span>Attention Is All You Need</span><span>2017</span></a></li>
+            <li><a href="https://arxiv.org/abs/1412.6980" target="_blank" rel="noopener"><span>Adam: A Method for Stochastic Optimization</span><span>2014</span></a></li>
+            <li><a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener"><span>LoRA: Low-Rank Adaptation</span><span>2021</span></a></li>
+            <li><a href="https://arxiv.org/abs/2305.18290" target="_blank" rel="noopener"><span>Direct Preference Optimization</span><span>2023</span></a></li>
+            <li><a href="https://arxiv.org/abs/2203.15556" target="_blank" rel="noopener"><span>Training Compute-Optimal LLMs</span><span>2022</span></a></li>
+            <li><a href="https://arxiv.org/abs/2001.08361" target="_blank" rel="noopener"><span>Scaling Laws for Neural LMs</span><span>2020</span></a></li>
+            <li><a href="https://arxiv.org/abs/2205.14135" target="_blank" rel="noopener"><span>FlashAttention</span><span>2022</span></a></li>
+            <li><a href="https://arxiv.org/abs/2205.01068" target="_blank" rel="noopener"><span>OPT: Open Pre-trained Transformer</span><span>2022</span></a></li>
+          </ul>
+        </div>
+
+        <div class="res-col reveal" style="--d:80ms">
+          <h4>Courses</h4>
+          <p>系统课，按顺序看，别跳。</p>
+          <ul>
+            <li><a href="https://www.bilibili.com/video/BV1bx411M7Zx" target="_blank" rel="noopener"><span>3Blue1Brown · 神经网络</span><span>视频</span></a></li>
+            <li><a href="https://cs231n.stanford.edu/" target="_blank" rel="noopener"><span>CS231n · 视觉识别</span><span>Stanford</span></a></li>
+            <li><a href="https://web.stanford.edu/class/cs224n/" target="_blank" rel="noopener"><span>CS224n · 自然语言处理</span><span>Stanford</span></a></li>
+            <li><a href="https://karpathy.ai/zero-to-hero.html" target="_blank" rel="noopener"><span>Neural Networks: Zero to Hero</span><span>Karpathy</span></a></li>
+            <li><a href="https://spinningup.openai.com/" target="_blank" rel="noopener"><span>Spinning Up in Deep RL</span><span>OpenAI</span></a></li>
+            <li><a href="https://huggingface.co/learn/nlp-course" target="_blank" rel="noopener"><span>Hugging Face NLP Course</span><span>HF</span></a></li>
+          </ul>
+        </div>
+
+        <div class="res-col reveal" style="--d:160ms">
+          <h4>Toolbox</h4>
+          <p>训练与推理的日常工具。</p>
+          <ul>
+            <li><a href="https://pytorch.org/" target="_blank" rel="noopener"><span>PyTorch</span><span>框架</span></a></li>
+            <li><a href="https://github.com/huggingface/transformers" target="_blank" rel="noopener"><span>Transformers</span><span>模型库</span></a></li>
+            <li><a href="https://github.com/microsoft/DeepSpeed" target="_blank" rel="noopener"><span>DeepSpeed</span><span>ZeRO</span></a></li>
+            <li><a href="https://github.com/NVIDIA/Megatron-LM" target="_blank" rel="noopener"><span>Megatron-LM</span><span>并行</span></a></li>
+            <li><a href="https://github.com/vllm-project/vllm" target="_blank" rel="noopener"><span>vLLM</span><span>推理</span></a></li>
+            <li><a href="https://github.com/huggingface/peft" target="_blank" rel="noopener"><span>PEFT</span><span>微调</span></a></li>
+            <li><a href="https://wandb.ai/" target="_blank" rel="noopener"><span>Weights &amp; Biases</span><span>追踪</span></a></li>
+            <li><a href="https://github.com/Dao-AILab/flash-attention" target="_blank" rel="noopener"><span>FlashAttention</span><span>算子</span></a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 更新日志 ================= -->
+  <section class="section" id="changelog">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">06</span> Updates</div>
+        <div>
+          <h2 class="sec-title reveal">更新日志</h2>
+          <p class="sec-sub reveal" style="--d:80ms">改了什么、什么时候改的，都记在这里，方便判断内容的新旧。</p>
+        </div>
+      </div>
+      <div class="changelog reveal">
+        <div>
+          <time datetime="2026-11-19">2026-11-19</time>
+          <p>v3：补齐全站焦点可见与键盘可达；正文与元信息字号上调；筛选带计数与无障碍状态；新增 ⌘K 检索与更新日志。</p>
+        </div>
+        <div>
+          <time datetime="2026-11-19">2026-11-19</time>
+          <p>v2：补齐 canonical、Open Graph 与 JSON-LD；新增 robots.txt 与 sitemap.xml；字体改为非阻塞加载。</p>
+        </div>
+        <div>
+          <time datetime="2026-11-19">2026-11-19</time>
+          <p>v1：首版上线，四页结构与交互实验室。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-word">潜<em>空间</em></div>
+        <p class="small">把深度学习的每一步拆到可以复现为止。内容持续修订，最后更新于 2026-11-19。</p>
+      </div>
+      <div>
+        <h5>Index</h5>
+        <ul>
+          <li><a href="algorithms.html">算法库</a></li>
+          <li><a href="training.html">训练手册</a></li>
+          <li><a href="lab.html">交互实验室</a></li>
+          <li><a href="index.html#roadmap">学习路径</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Topics</h5>
+        <ul>
+          <li><a href="algorithms.html#optimizers">优化器</a></li>
+          <li><a href="algorithms.html#architectures">网络架构</a></li>
+          <li><a href="algorithms.html#efficient">高效训练</a></li>
+          <li><a href="training.html#troubleshoot">故障排查</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 LATENT · 潜空间</span>
+      <span>Built for people who read the source.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/app.js" defer></script>
+</body>
+</html>

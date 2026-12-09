@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大模型训练手册：流程、超参数、LoRA 微调与并行策略 — 潜空间 LATENT</title>
+<meta name="description" content="大模型训练全流程：数据准备、预训练、SFT、DPO 对齐、评估与部署；含超参数速查表、LoRA 微调代码、DP/TP/PP/ZeRO 并行策略、训练耗时计算器与故障排查。">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#f5f3ec">
+<link rel="canonical" href="https://37kp0wrm7x35yzc3l5n.traesite.cn/training.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='20' fill='%23245b47' text-anchor='middle'%3E%E2%88%87%3C/text%3E%3C/svg%3E" media="(prefers-color-scheme: light)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='20' fill='%238fc79e' text-anchor='middle'%3E%E2%88%87%3C/text%3E%3C/svg%3E" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/style.css" as="style">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style-v4.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="潜空间 LATENT">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="大模型训练手册：流程、超参数、LoRA 微调与并行策略">
+<meta property="og:description" content="六阶段训练流程、超参数速查、LoRA 代码、并行策略与吞吐计算器。">
+<meta property="og:url" content="https://37kp0wrm7x35yzc3l5n.traesite.cn/training.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="大模型训练手册：流程、超参数、LoRA 微调与并行策略">
+<meta name="twitter:description" content="六阶段训练流程、超参数速查、LoRA 代码、并行策略与吞吐计算器。">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"大模型训练手册：流程、超参数、LoRA 微调与并行策略","url":"https://37kp0wrm7x35yzc3l5n.traesite.cn/training.html","description":"大模型训练全流程：数据、预训练、SFT、对齐、评估与部署，附超参数、代码与并行策略。","inLanguage":"zh-CN","datePublished":"2026-11-19","dateModified":"2026-11-19","author":{"@type":"Organization","name":"潜空间 LATENT"},"isPartOf":{"@type":"WebSite","name":"潜空间 LATENT","url":"https://37kp0wrm7x35yzc3l5n.traesite.cn/"}}
+</script>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+
+<header class="nav">
+  <a class="skip-link" href="#main">跳到正文</a>
+  <a class="brand" href="index.html">
+    <span class="brand-mark">∇</span>
+    <span class="brand-text">潜空间<em>LATENT</em></span>
+  </a>
+  <nav class="nav-links">
+    <a href="index.html">首页</a>
+    <a href="algorithms.html">算法库</a>
+    <a href="training.html" class="active">训练</a>
+    <a href="lab.html">实验室</a>
+  </nav>
+  <button class="search-trigger" type="button" data-search-open aria-label="搜索全站内容">
+    搜索 <kbd>⌘K</kbd>
+  </button>
+  <div class="nav-meta"><span class="dot"></span>持续更新 · 2026</div>
+</header>
+
+<main id="main">
+  <section class="page-hero">
+    <div class="wrap">
+      <div class="eyebrow reveal">Manual / 训练手册</div>
+      <h1 class="reveal" style="--d:60ms">从一次前向，<em>到一整次训练</em></h1>
+      <p class="lede reveal" style="--d:120ms">
+        训练不是"把数据丢进模型"。它的每一步都有明确的输入输出与失败模式。
+        这一页按阶段拆开：做什么、看什么指标、在哪些数值上出问题，以及如何估出它要跑多久。
+      </p>
+      <div class="meta-row reveal" style="--d:180ms">
+        <span>阶段 <b>06</b></span>
+        <span>超参 <b>09</b></span>
+        <span>并行策略 <b>04</b></span>
+        <span>排错条目 <b>07</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 流水线 ================= -->
+  <section class="section" id="pipeline">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">01</span> Pipeline</div>
+        <div>
+          <h2 class="sec-title reveal">六个阶段，<em>各有各的失败点</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">按顺序执行，但评估集与数据管线要在第一阶段就固定下来，否则后面所有指标都不可比。</p>
+        </div>
+      </div>
+
+      <div class="pipe-detail">
+        <div class="pipe-row reveal">
+          <div class="no">01</div>
+          <div>
+            <h4>数据准备</h4>
+            <p>决定模型上限的一步。清洗标准一旦确定，就不要再中途更改，否则无法归因效果变化。</p>
+          </div>
+          <ul>
+            <li>去重：文档级 MinHash + 行级精确去重</li>
+            <li>过滤：语言识别、长度、困惑度、有害内容</li>
+            <li>配比：代码 / 中文 / 英文 / 数学的采样权重</li>
+            <li>分词：词表大小与压缩率的权衡</li>
+          </ul>
+        </div>
+
+        <div class="pipe-row reveal">
+          <div class="no">02</div>
+          <div>
+            <h4>预训练</h4>
+            <p>下一个 token 预测。长时间稳定比单步最优更重要，任何一次 NaN 都可能浪费数千卡时。</p>
+          </div>
+          <ul>
+            <li>学习率预热 1%~3%，随后余弦衰减</li>
+            <li>梯度裁剪范数 1.0，监控梯度范数曲线</li>
+            <li>损失尖峰：回滚到稳定 checkpoint，跳过问题数据</li>
+            <li>定期保存并记录每个 checkpoint 的验证损失</li>
+          </ul>
+        </div>
+
+        <div class="pipe-row reveal">
+          <div class="no">03</div>
+          <div>
+            <h4>监督微调 SFT</h4>
+            <p>把基座变成助手。数据格式与对话模板必须与推理侧完全一致。</p>
+          </div>
+          <ul>
+            <li>只对回答 token 计算损失，指令部分 mask 掉</li>
+            <li>1~2 个 epoch 足够，过多会破坏基座能力</li>
+            <li>混合少量预训练数据可缓解灾难性遗忘</li>
+            <li>小数据量优先用 LoRA，全参易过拟合</li>
+          </ul>
+        </div>
+
+        <div class="pipe-row reveal">
+          <div class="no">04</div>
+          <div>
+            <h4>偏好对齐</h4>
+            <p>调整输出的倾向：更有用、更少幻觉、更符合格式。数据质量远比算法选择关键。</p>
+          </div>
+          <ul>
+            <li>偏好对：同一提示下的优选 / 劣选回答</li>
+            <li>DPO 离线简单稳定，PPO 上限更高但难调</li>
+            <li>β 控制与参考模型的偏离程度</li>
+            <li>对齐后必须回归测试通用能力是否退化</li>
+          </ul>
+        </div>
+
+        <div class="pipe-row reveal">
+          <div class="no">05</div>
+          <div>
+            <h4>评估</h4>
+            <p>区分三类指标：语言建模能力、任务能力、行为安全性。它们常常互相冲突。</p>
+          </div>
+          <ul>
+            <li>困惑度：只看分布拟合，不代表可用性</li>
+            <li>基准测试：注意污染与提示词敏感性</li>
+            <li>人工抽检：固定评分标准与抽样策略</li>
+            <li>回归集：每次迭代必须跑同一批固定样本</li>
+          </ul>
+        </div>
+
+        <div class="pipe-row reveal">
+          <div class="no">06</div>
+          <div>
+            <h4>部署推理</h4>
+            <p>训练完只是拿到权重。真正决定体验的是延迟、吞吐与显存管理。</p>
+          </div>
+          <ul>
+            <li>量化：INT8 / AWQ / GPTQ，先评再压</li>
+            <li>KV Cache 分页与连续批处理提升并发</li>
+            <li>投机解码用草稿模型换取延迟下降</li>
+            <li>灰度发布，保留可回滚的旧版本</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 超参数 ================= -->
+  <section class="section" id="hyperparams">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">02</span> Reference</div>
+        <div>
+          <h2 class="sec-title reveal">超参数，<em>先抄再调</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">下表是常见起点，不是最优值。调参顺序建议：学习率 → 批大小 → 正则 → 其余。</p>
+        </div>
+      </div>
+
+      <div class="table-wrap reveal">
+        <table>
+          <thead>
+            <tr><th>参数</th><th>典型取值</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>学习率（全参预训练）</td><td class="num">1e-4 ~ 3e-4</td><td>随模型增大而减小；需配合 warmup</td></tr>
+            <tr><td>学习率（LoRA）</td><td class="num">1e-4 ~ 3e-4</td><td>约为全参微调的 10 倍</td></tr>
+            <tr><td>预热比例</td><td class="num">1% ~ 3%</td><td>总步数的占比，过短易早期发散</td></tr>
+            <tr><td>学习率调度</td><td class="num">cosine → 10%</td><td>末端保留 10% 学习率通常更稳</td></tr>
+            <tr><td>全局批大小</td><td class="num">0.5M ~ 4M tokens</td><td>按显存与吞吐折中，配合梯度累积</td></tr>
+            <tr><td>权重衰减</td><td class="num">0.1</td><td>仅作用于矩阵参数，偏置与归一化除外</td></tr>
+            <tr><td>梯度裁剪</td><td class="num">1.0</td><td>按全局范数裁剪，同时监控裁剪比例</td></tr>
+            <tr><td>AdamW β</td><td class="num">0.9 / 0.95</td><td>β₂ 取 0.95 在大模型上更稳定</td></tr>
+            <tr><td>序列长度</td><td class="num">2048 ~ 8192</td><td>越长越吃显存，注意注意力复杂度</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LoRA 代码 ================= -->
+  <section class="section" id="lora">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">03</span> Recipe</div>
+        <div>
+          <h2 class="sec-title reveal">最小可用的 <em>LoRA 微调</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">以 8B 模型为例。关键不在代码长度，而在三个选择：注入哪些层、秩取多大、学习率给多少。</p>
+        </div>
+      </div>
+
+      <div class="reveal">
+<pre class="code"><code><span class="k">import</span> torch
+<span class="k">from</span> transformers <span class="k">import</span> AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments
+<span class="k">from</span> peft <span class="k">import</span> LoraConfig, get_peft_model
+
+model_id = <span class="s">"meta-llama/Llama-3.1-8B"</span>
+tok = AutoTokenizer.from_pretrained(model_id)
+tok.pad_token = tok.eos_token
+
+model = AutoModelForCausalLM.from_pretrained(
+    model_id,
+    torch_dtype=torch.bfloat16,
+    device_map=<span class="s">"auto"</span>,
+)
+
+cfg = LoraConfig(
+    r=<span class="n">16</span>,                       <span class="c"># 秩：风格适应 8~16，领域知识 32~64</span>
+    lora_alpha=<span class="n">32</span>,              <span class="c"># 缩放系数，通常取 r 或 2r</span>
+    target_modules=[<span class="s">"q_proj"</span>, <span class="s">"k_proj"</span>, <span class="s">"v_proj"</span>, <span class="s">"o_proj"</span>],
+    lora_dropout=<span class="n">0.05</span>,
+    bias=<span class="s">"none"</span>,
+    task_type=<span class="s">"CAUSAL_LM"</span>,
+)
+model = get_peft_model(model, cfg)
+model.print_trainable_parameters()   <span class="c"># 约 0.06% 参数可训练</span>
+
+args = TrainingArguments(
+    output_dir=<span class="s">"./out"</span>,
+    per_device_train_batch_size=<span class="n">2</span>,
+    gradient_accumulation_steps=<span class="n">16</span>,   <span class="c"># 等效全局批大小 32</span>
+    learning_rate=<span class="n">2e-4</span>,
+    lr_scheduler_type=<span class="s">"cosine"</span>,
+    warmup_ratio=<span class="n">0.03</span>,
+    num_train_epochs=<span class="n">2</span>,
+    bf16=<span class="k">True</span>,
+    gradient_checkpointing=<span class="k">True</span>,
+    logging_steps=<span class="n">10</span>,
+    save_strategy=<span class="s">"epoch"</span>,
+)
+
+trainer = Trainer(model=model, args=args, train_dataset=ds, data_collator=collate_fn)
+trainer.train()
+model.save_pretrained(<span class="s">"./lora-out"</span>)
+</code></pre>
+        <div class="code-caption">
+          <span>listing 1 · lora_sft.py</span>
+          <span>BF16 / 梯度检查点 / 余弦调度</span>
+        </div>
+      </div>
+
+      <div class="hint-grid">
+        <div class="reveal">
+          <h4>损失只算回答</h4>
+          <p>把指令 token 的标签设为 -100。否则模型会花容量去学习复述问题，且指标虚高。</p>
+        </div>
+        <div class="reveal" style="--d:60ms">
+          <h4>合并与切换</h4>
+          <p>推理前可 <code>merge_and_unload()</code> 合并进基座；多任务场景则保留多个适配器按需加载。</p>
+        </div>
+        <div class="reveal" style="--d:120ms">
+          <h4>别忘回归测试</h4>
+          <p>微调后通用能力下降是常态。固定一组通用问答做前后对比，退化明显就降秩或混入通用数据。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 并行 ================= -->
+  <section class="section" id="parallel">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">04</span> Parallelism</div>
+        <div>
+          <h2 class="sec-title reveal">单卡放不下，<em>就切开来放</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">四种切法解决四种不同的瓶颈。真实训练通常是它们的组合，而组合的关键是通信量。</p>
+        </div>
+      </div>
+
+      <div class="parallel-grid">
+        <div class="reveal">
+          <h4>DP</h4>
+          <strong>数据并行</strong>
+          <p>每张卡持有完整模型，切分批次，梯度 AllReduce 同步。实现最简单，但显存不随卡数下降。</p>
+        </div>
+        <div class="reveal" style="--d:60ms">
+          <h4>TP</h4>
+          <strong>张量并行</strong>
+          <p>把单个矩阵乘切分到多卡，层内通信。通信量最大，必须走 NVLink，通常限制在单机 8 卡内。</p>
+        </div>
+        <div class="reveal" style="--d:120ms">
+          <h4>PP</h4>
+          <strong>流水线并行</strong>
+          <p>按层切分成多个阶段，微批在阶段间流动。通信量小，但有气泡，需要足够多的微批填充。</p>
+        </div>
+        <div class="reveal" style="--d:180ms">
+          <h4>ZeRO</h4>
+          <strong>分片数据并行</strong>
+          <p>把优化器状态、梯度、参数依次切分到各卡。ZeRO-3 显存最省，但参数需按需汇聚，通信增加。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 计算器 ================= -->
+  <section class="section" id="calculator">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">05</span> Estimate</div>
+        <div>
+          <h2 class="sec-title reveal">这次训练，<em>要跑多久</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">
+            按 <span class="mono">FLOPs ≈ 6·N·D</span> 估算：6 来自前向两次乘加与反向两次乘加。
+            改动输入即可实时得到结果。
+          </p>
+        </div>
+      </div>
+
+      <div class="calc reveal" id="calc">
+        <div class="calc-inputs">
+          <div class="calc-field">
+            <label>模型参数量<small>Billion params</small></label>
+            <input id="cParams" type="number" value="7" min="0.1" step="0.1">
+          </div>
+          <div class="calc-field">
+            <label>训练 token 数<small>Billion tokens</small></label>
+            <input id="cTokens" type="number" value="1400" min="1" step="10">
+          </div>
+          <div class="calc-field">
+            <label>GPU 数量<small>Devices</small></label>
+            <input id="cGpus" type="number" value="64" min="1" step="1">
+          </div>
+          <div class="calc-field">
+            <label>单卡峰值算力<small>BF16 TFLOPS</small></label>
+            <input id="cPeak" type="number" value="989" min="1" step="1">
+          </div>
+          <div class="calc-field">
+            <label>算力利用率<small>MFU %</small></label>
+            <input id="cMfu" type="number" value="40" min="1" max="100" step="1">
+          </div>
+        </div>
+
+        <div class="calc-out">
+          <div class="calc-big"><span id="outTime">—</span><span class="unit" id="outTimeUnit">天</span></div>
+          <div>
+            <div class="calc-row"><span>总算力</span><b id="outFlops">—</b></div>
+            <div class="calc-row"><span>GPU 时间</span><b id="outGpuHours">—</b></div>
+            <div class="calc-row"><span>Token / 参数</span><b id="outRatio">—</b></div>
+          </div>
+          <p class="calc-note">
+            参考值：H100 BF16 稠密算力约 989 TFLOPS，A100 约 312 TFLOPS。
+            实际 MFU 在 35%~55% 之间，长上下文与 MoE 结构通常更低。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 排错 ================= -->
+  <section class="section" id="troubleshoot">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-label"><span class="idx" aria-hidden="true">06</span> Debug</div>
+        <div>
+          <h2 class="sec-title reveal">训练异常，<em>先查这七条</em></h2>
+          <p class="sec-sub reveal" style="--d:80ms">症状只是表象。先确认是数值问题、数据问题，还是配置问题，再动手改。</p>
+        </div>
+      </div>
+
+      <div class="table-wrap reveal">
+        <table>
+          <thead>
+            <tr><th>现象</th><th>常见原因</th><th>处理</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Loss 变成 NaN</td><td>学习率过大、FP16 溢出、脏样本</td><td>降学习率、改 BF16、定位并剔除异常样本</td></tr>
+            <tr><td>Loss 完全不降</td><td>标签或掩码错误、数据未打乱</td><td>取单批过拟合验证可训练性，检查 loss 计算维度</td></tr>
+            <tr><td>Loss 周期性尖峰</td><td>特定数据源、注意力熵坍缩</td><td>回滚 checkpoint 跳过该批次，加入梯度裁剪</td></tr>
+            <tr><td>训练降、验证升</td><td>过拟合或数据泄漏</td><td>检查划分、加正则、减少 epoch</td></tr>
+            <tr><td>后期显存 OOM</td><td>变长序列、显存碎片</td><td>固定序列长度、梯度检查点、分页分配器</td></tr>
+            <tr><td>吞吐突然下降</td><td>数据加载瓶颈、GPU 热降频</td><td>增加预取 worker、监控温度与时钟</td></tr>
+            <tr><td>评估指标不动</td><td>评测模板与训练格式不一致</td><td>对齐 prompt 模板，先看单条样本输出</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-word">潜<em>空间</em></div>
+        <p class="small">把深度学习的每一步拆到可以复现为止。内容持续修订，最后更新于 2026-11-19。</p>
+      </div>
+      <div>
+        <h5>Index</h5>
+        <ul>
+          <li><a href="algorithms.html">算法库</a></li>
+          <li><a href="training.html">训练手册</a></li>
+          <li><a href="lab.html">交互实验室</a></li>
+          <li><a href="index.html#roadmap">学习路径</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Topics</h5>
+        <ul>
+          <li><a href="algorithms.html#optimizers">优化器</a></li>
+          <li><a href="algorithms.html#architectures">网络架构</a></li>
+          <li><a href="algorithms.html#efficient">高效训练</a></li>
+          <li><a href="training.html#troubleshoot">故障排查</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 LATENT · 潜空间</span>
+      <span>Built for people who read the source.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/app.js" defer></script>
+</body>
+</html>

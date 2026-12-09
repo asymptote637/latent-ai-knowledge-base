@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 算法库：优化器、Transformer、LoRA 与损失函数 — 潜空间 LATENT</title>
+<meta name="description" content="23 条 AI 算法条目：SGD、Momentum、AdamW、Lion、注意力、Transformer、MoE、扩散模型、交叉熵、InfoNCE、DPO、归一化与 LoRA / QLoRA，含公式与工程要点。">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#f5f3ec">
+<link rel="canonical" href="https://37kp0wrm7x35yzc3l5n.traesite.cn/algorithms.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='20' fill='%23245b47' text-anchor='middle'%3E%E2%88%87%3C/text%3E%3C/svg%3E" media="(prefers-color-scheme: light)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='20' fill='%238fc79e' text-anchor='middle'%3E%E2%88%87%3C/text%3E%3C/svg%3E" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/style.css" as="style">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style-v4.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="潜空间 LATENT">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="AI 算法库：优化器、Transformer、LoRA 与损失函数">
+<meta property="og:description" content="23 条算法条目，按用途归档，含核心公式、直觉解释与工程约束。">
+<meta property="og:url" content="https://37kp0wrm7x35yzc3l5n.traesite.cn/algorithms.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI 算法库：优化器、Transformer、LoRA 与损失函数">
+<meta name="twitter:description" content="23 条算法条目，按用途归档，含核心公式与工程要点。">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"CollectionPage","name":"AI 算法库","url":"https://37kp0wrm7x35yzc3l5n.traesite.cn/algorithms.html","description":"按用途归档的 23 条 AI 算法条目：优化器、网络架构、损失函数、归一化与正则、高效训练。","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","name":"潜空间 LATENT","url":"https://37kp0wrm7x35yzc3l5n.traesite.cn/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://37kp0wrm7x35yzc3l5n.traesite.cn/"},{"@type":"ListItem","position":2,"name":"算法库","item":"https://37kp0wrm7x35yzc3l5n.traesite.cn/algorithms.html"}]}}
+</script>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+
+<header class="nav">
+  <a class="skip-link" href="#main">跳到正文</a>
+  <a class="brand" href="index.html">
+    <span class="brand-mark">∇</span>
+    <span class="brand-text">潜空间<em>LATENT</em></span>
+  </a>
+  <nav class="nav-links">
+    <a href="index.html">首页</a>
+    <a href="algorithms.html" class="active">算法库</a>
+    <a href="training.html">训练</a>
+    <a href="lab.html">实验室</a>
+  </nav>
+  <button class="search-trigger" type="button" data-search-open aria-label="搜索全站内容">
+    搜索 <kbd>⌘K</kbd>
+  </button>
+  <div class="nav-meta"><span class="dot"></span>持续更新 · 2026</div>
+</header>
+
+<main id="main">
+  <section class="page-hero">
+    <div class="wrap">
+      <div class="eyebrow reveal">Index / 算法库</div>
+      <h1 class="reveal" style="--d:60ms">算法库，<em>23 条</em></h1>
+      <p class="lede reveal" style="--d:120ms">
+        按用途而非按时间归档。每个条目给出核心公式、直觉解释与工程约束——
+        公式说明它在算什么，要点说明它在什么条件下会失效。
+      </p>
+      <div class="meta-row reveal" style="--d:180ms">
+        <span>优化器 <b>04</b></span>
+        <span>网络架构 <b>07</b></span>
+        <span>损失函数 <b>04</b></span>
+        <span>归一化与正则 <b>04</b></span>
+        <span>高效训练 <b>04</b></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap algo-layout">
+    <aside class="algo-aside">
+      <a href="#optimizers">优化器 <i>04</i></a>
+      <a href="#architectures">网络架构 <i>07</i></a>
+      <a href="#losses">损失函数 <i>04</i></a>
+      <a href="#normalization">归一化与正则 <i>04</i></a>
+      <a href="#efficient">高效训练 <i>04</i></a>
+    </aside>
+
+    <div>
+      <div class="chip-row" role="group" aria-label="按类别筛选算法">
+        <button class="chip on" data-filter="all" aria-pressed="true">全部 23</button>
+        <button class="chip" data-filter="optimizer" aria-pressed="false">优化器</button>
+        <button class="chip" data-filter="arch" aria-pressed="false">架构</button>
+        <button class="chip" data-filter="loss" aria-pressed="false">损失</button>
+        <button class="chip" data-filter="norm" aria-pressed="false">归一化与正则</button>
+        <button class="chip" data-filter="efficient" aria-pressed="false">高效训练</button>
+      </div>
+      <p class="filter-status" role="status" aria-live="polite">显示 <b>23</b> 条</p>
+
+      <!-- ================= 优化器 ================= -->
+      <section class="group" id="optimizers" data-group="optimizers">
+        <div class="group-head">
+          <h2>优化器</h2>
+          <span>Optimizers / <b class="gcount">04</b></span>
+        </div>
+
+        <article class="entry reveal" id="sgd" data-cat="optimizer">
+          <div class="entry-top">
+            <span class="entry-id">OPT-01</span>
+            <h3>随机梯度下降<small>SGD</small></h3>
+            <div class="entry-tags"><span>一阶</span><span>基准</span></div>
+          </div>
+          <div class="formula">θₜ₊₁ = θₜ − η · ∇L(θₜ; xᵢ, yᵢ)</div>
+          <p>
+            用一个小批量样本的梯度近似全量梯度，沿负梯度方向按固定步长移动。
+            它的价值不只在简单：所有自适应方法都可以看作在它之上增加了状态项，
+            理解 SGD 在病态曲面上如何震荡，才能理解后面每一步修补的动机。
+          </p>
+          <ul class="points">
+            <li>条件数大的方向会来回震荡，稳定步长上界约为 2/λₘₐₓ</li>
+            <li>对梯度尺度极其敏感，需要手工调学习率与归一化配合</li>
+            <li>显存开销最小，无需维护任何优化器状态</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="momentum" data-cat="optimizer">
+          <div class="entry-top">
+            <span class="entry-id">OPT-02</span>
+            <h3>动量法<small>Momentum / NAG</small></h3>
+            <div class="entry-tags"><span>一阶</span><span>平滑</span></div>
+          </div>
+          <div class="formula">vₜ = β·vₜ₋₁ + ∇L(θₜ)
+θₜ₊₁ = θₜ − η·vₜ</div>
+          <p>
+            把历史梯度做指数滑动平均，形成"速度"。在方向一致的长坡上速度累积、加速下降；
+            在来回震荡的方向上正负梯度相互抵消，震荡被自动抑制。
+            Nesterov 变体先在预测点计算梯度，具备轻微的"提前刹车"效果。
+          </p>
+          <ul class="points">
+            <li>β 常取 0.9，等效于对最近约 10 步梯度加权平均</li>
+            <li>对病态曲面（如狭长峡谷）收敛速度显著优于纯 SGD</li>
+            <li>动量会放大有效步长，学习率通常需要同步调小</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="adamw" data-cat="optimizer">
+          <div class="entry-top">
+            <span class="entry-id">OPT-03</span>
+            <h3>AdamW<small>Adaptive Moment Estimation</small></h3>
+            <div class="entry-tags"><span>自适应</span><span>默认项</span></div>
+          </div>
+          <div class="formula">mₜ = β₁mₜ₋₁ + (1−β₁)gₜ
+vₜ = β₂vₜ₋₁ + (1−β₂)gₜ²
+m̂ₜ = mₜ/(1−β₁ᵗ)   v̂ₜ = vₜ/(1−β₂ᵗ)
+θₜ₊₁ = θₜ − η·(m̂ₜ/(√v̂ₜ + ε) + λθₜ)</div>
+          <p>
+            同时估计梯度的一阶矩与二阶矩，并用偏差修正补偿零初始化带来的前期偏差。
+            分母 √v̂ 为每个参数提供独立的缩放，使不同尺度的参数获得可比的更新幅度。
+            AdamW 的关键改动是把权重衰减从梯度中解耦，直接作用于参数本身。
+          </p>
+          <ul class="points">
+            <li>默认 β₁=0.9、β₂=0.95~0.999、ε=1e-8、weight decay 0.1</li>
+            <li>每个参数需要两份 FP32 状态，7B 模型约 56 GB</li>
+            <li>大模型训练必须配合 warmup，否则早期二阶矩估计不稳</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="lion" data-cat="optimizer">
+          <div class="entry-top">
+            <span class="entry-id">OPT-04</span>
+            <h3>Lion<small>Evolved Sign Momentum</small></h3>
+            <div class="entry-tags"><span>自适应</span><span>低显存</span></div>
+          </div>
+          <div class="formula">uₜ = sign(β₁·mₜ₋₁ + (1−β₁)·gₜ)
+θₜ₊₁ = θₜ − η·(uₜ + λθₜ)
+mₜ = β₂·mₜ₋₁ + (1−β₂)·gₜ</div>
+          <p>
+            用符号函数替代自适应分母，更新幅度恒为 ±η（外加权重衰减）。
+            由于只需保存一份动量，优化器状态显存约为 AdamW 的一半，
+            同时把逐元素除法换成符号判断，在部分硬件上吞吐更高。
+          </p>
+          <ul class="points">
+            <li>典型配置 β₁=0.9、β₂=0.99，学习率约为 AdamW 的 1/5~1/10</li>
+            <li>对批量大小与学习率更敏感，迁移到新任务需重新扫描</li>
+            <li>在扩散模型与部分大语言模型预训练上报告了可比效果</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- ================= 架构 ================= -->
+      <section class="group" id="architectures" data-group="architectures">
+        <div class="group-head">
+          <h2>网络架构</h2>
+          <span>Architectures / <b class="gcount">07</b></span>
+        </div>
+
+        <article class="entry reveal" id="mlp" data-cat="arch">
+          <div class="entry-top">
+            <span class="entry-id">ARC-01</span>
+            <h3>多层感知机<small>MLP</small></h3>
+            <div class="entry-tags"><span>基础</span><span>逐位置</span></div>
+          </div>
+          <div class="formula">h = σ(W₁x + b₁)   y = W₂h + b₂</div>
+          <p>
+            若干线性变换与逐元素非线性交替堆叠。万能逼近定理保证足够宽的 MLP 可以逼近任意连续函数，
+            但它不提供任何结构先验，因此样本效率低。Transformer 中的 FFN 正是逐位置应用的两层 MLP。
+          </p>
+          <ul class="points">
+            <li>没有非线性时多层堆叠仍等价于单一线性映射</li>
+            <li>中间层维度通常取输入的 4 倍，是参数量的主要来源</li>
+            <li>初始化方差需随 fan-in 缩放，否则深层会饱和或爆炸</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="cnn" data-cat="arch">
+          <div class="entry-top">
+            <span class="entry-id">ARC-02</span>
+            <h3>卷积网络<small>CNN</small></h3>
+            <div class="entry-tags"><span>局部性</span><span>权值共享</span></div>
+          </div>
+          <div class="formula">y[i,j] = Σₘ Σₙ w[m,n]·x[i+m, j+n] + b</div>
+          <p>
+            把"局部相关"与"平移不变"作为先验写进结构：同一个卷积核在整张图上滑动，
+            参数量与输入尺寸解耦。堆叠卷积等价于逐步扩大感受野，
+            池化或步长卷积负责降低分辨率、提升通道数。
+          </p>
+          <ul class="points">
+            <li>感受野随层数线性增长，深层才能看到全局结构</li>
+            <li>BN 在卷积网络中收益显著，但对小批量不稳定</li>
+            <li>现代视觉主干多用 depthwise 分离卷积控制计算量</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="rnn" data-cat="arch">
+          <div class="entry-top">
+            <span class="entry-id">ARC-03</span>
+            <h3>循环网络<small>RNN / LSTM / GRU</small></h3>
+            <div class="entry-tags"><span>序列</span><span>隐状态</span></div>
+          </div>
+          <div class="formula">hₜ = tanh(Wₓxₜ + Wₕhₜ₋₁ + b)
+LSTM: fₜ,iₜ,oₜ = σ(·)   cₜ = fₜ⊙cₜ₋₁ + iₜ⊙gₜ</div>
+          <p>
+            用同一个单元沿时间轴递归，隐状态承载历史信息。朴素 RNN 的梯度沿时间连乘，
+            极易消失或爆炸；LSTM 通过门控与细胞状态的加法通路，让梯度可以长距离传播。
+          </p>
+          <ul class="points">
+            <li>训练无法在时间维度并行，长序列吞吐受限于串行依赖</li>
+            <li>门控解决的是梯度路径问题，不是无限记忆问题</li>
+            <li>Transformer 在长依赖与并行性上全面取代了它</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="attention" data-cat="arch">
+          <div class="entry-top">
+            <span class="entry-id">ARC-04</span>
+            <h3>缩放点积注意力<small>Scaled Dot-Product Attention</small></h3>
+            <div class="entry-tags"><span>全局</span><span>内容寻址</span></div>
+          </div>
+          <div class="formula">Attention(Q, K, V) = softmax(QKᵀ / √dₖ) · V</div>
+          <p>
+            把每个位置的表示投影成查询、键、值三个向量。查询与所有键做内积得到相关性分数，
+            经 softmax 归一化成权重，再对值加权求和。它本质上是可微的软检索：
+            按内容而不是按位置取信息，任意两个位置之间只需一步。
+          </p>
+          <ul class="points">
+            <li>除以 √dₖ 是防止内积方差随维度增大导致 softmax 饱和</li>
+            <li>因果掩码保证解码时只能看到左侧上下文</li>
+            <li>计算复杂度 O(n²d)，长序列是主要瓶颈</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="transformer" data-cat="arch">
+          <div class="entry-top">
+            <span class="entry-id">ARC-05</span>
+            <h3>Transformer 块<small>Pre-Norm Block</small></h3>
+            <div class="entry-tags"><span>残差</span><span>主线</span></div>
+          </div>
+          <div class="formula">x ← x + MHA(RMSNorm(x))
+x ← x + FFN(RMSNorm(x))</div>
+          <p>
+            两个子层：多头注意力负责跨位置混合信息，前馈网络负责逐位置的非线性变换。
+            Pre-Norm 把归一化放在子层入口，使残差主干上是一条恒等通路，
+            深层梯度可以直接回传，训练稳定性远好于原始 Post-Norm。
+          </p>
+          <ul class="points">
+            <li>多头把表示切成若干子空间并行做注意力，再拼接投影</li>
+            <li>位置信息必须显式注入：绝对位置编码、RoPE 或 ALiBi</li>
+            <li>深层模型常在残差缩放上加 1/√N，进一步抑制方差累积</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="moe" data-cat="arch">
+          <div class="entry-top">
+            <span class="entry-id">ARC-06</span>
+            <h3>混合专家<small>MoE</small></h3>
+            <div class="entry-tags"><span>稀疏</span><span>容量</span></div>
+          </div>
+          <div class="formula">y = Σ_{i∈TopK} gᵢ(x)·Eᵢ(x)
+gᵢ(x) = softmax(TopK(x·W_g))ᵢ</div>
+          <p>
+            把 FFN 拆成多个专家，路由网络为每个 token 只选择 Top-K 个专家参与计算。
+            总参数量可以放大一个数量级，而单 token 的计算量基本不变——
+            用显存换容量，是当前大模型扩容的主流手段。
+          </p>
+          <ul class="points">
+            <li>负载不均衡会导致专家坍塌，需要辅助负载均衡损失</li>
+            <li>训练时通常容量因子受限，超出容量的 token 会被丢弃</li>
+            <li>推理显存占用按总参数算，不是按激活参数算</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="diffusion" data-cat="arch">
+          <div class="entry-top">
+            <span class="entry-id">ARC-07</span>
+            <h3>扩散模型<small>Diffusion / DDPM</small></h3>
+            <div class="entry-tags"><span>生成</span><span>去噪</span></div>
+          </div>
+          <div class="formula">xₜ = √ᾱₜ·x₀ + √(1−ᾱₜ)·ε
+L = E‖ε − ε_θ(xₜ, t)‖²</div>
+          <p>
+            前向过程逐步加噪，把数据分布变成标准高斯；反向过程训练一个网络预测每步加入的噪声，
+            从纯噪声逐步去噪生成样本。训练目标意外地简单：在随机时刻回归噪声。
+            潜空间扩散先在自编码器的隐空间做同样的事，把计算量降低一到两个数量级。
+          </p>
+          <ul class="points">
+            <li>采样需要几十步迭代，推理成本远高于单次前向</li>
+            <li>无分类器引导（CFG）用条件与无条件预测的差放大提示词影响</li>
+            <li>时间步编码与噪声调度共同决定生成质量</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- ================= 损失函数 ================= -->
+      <section class="group" id="losses" data-group="losses">
+        <div class="group-head">
+          <h2>损失函数</h2>
+          <span>Objectives / <b class="gcount">04</b></span>
+        </div>
+
+        <article class="entry reveal" id="mse" data-cat="loss">
+          <div class="entry-top">
+            <span class="entry-id">LOS-01</span>
+            <h3>均方误差<small>MSE / L2</small></h3>
+            <div class="entry-tags"><span>回归</span><span>高斯假设</span></div>
+          </div>
+          <div class="formula">L = (1/n)·Σᵢ (yᵢ − ŷᵢ)²</div>
+          <p>
+            在输出噪声服从高斯分布的假设下，最小化 MSE 等价于最大似然估计。
+            它对大误差施加平方惩罚，因此对离群点非常敏感；
+            需要鲁棒性时应换成 L1 或 Huber 损失。
+          </p>
+          <ul class="points">
+            <li>梯度与残差成正比，残差大时步长也大</li>
+            <li>与 Sigmoid/Tanh 输出层搭配时容易梯度饱和</li>
+            <li>用于归一化后的目标值，避免不同维度量纲失衡</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="ce" data-cat="loss">
+          <div class="entry-top">
+            <span class="entry-id">LOS-02</span>
+            <h3>交叉熵<small>Cross Entropy</small></h3>
+            <div class="entry-tags"><span>分类</span><span>语言模型</span></div>
+          </div>
+          <div class="formula">L = −Σᵢ yᵢ·log softmax(z)ᵢ
+语言模型：L = −(1/T)·Σₜ log p(xₜ | x₁…xₜ₋₁)</div>
+          <p>
+            衡量预测分布与真实分布之间的 KL 散度（忽略常数项）。
+            配合 softmax 使用时，梯度化简为"预测概率减标签"，数值上非常干净，
+            这也是语言模型下一个 token 预测的标准目标。
+          </p>
+          <ul class="points">
+            <li>困惑度 PPL = exp(L)，可直接理解为平均候选分支数</li>
+            <li>标签平滑会抑制过度自信，但会抬高困惑度下界</li>
+            <li>类别极多时用负采样或 Sampled Softmax 降低开销</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="infonce" data-cat="loss">
+          <div class="entry-top">
+            <span class="entry-id">LOS-03</span>
+            <h3>对比损失<small>InfoNCE</small></h3>
+            <div class="entry-tags"><span>表征</span><span>检索</span></div>
+          </div>
+          <div class="formula">L = −log [ exp(q·k₊/τ) / Σⱼ exp(q·kⱼ/τ) ]</div>
+          <p>
+            把一个正样本与若干负样本放在一起做多分类：正样本相似度越高、负样本越容易被区分，
+            损失越小。它同时优化"拉近正样本"与"推远负样本"，是 CLIP、句向量检索与
+            SimCLR 系列方法的共同基础。
+          </p>
+          <ul class="points">
+            <li>温度 τ 越小分布越尖锐，通常取 0.05~0.1</li>
+            <li>负样本数量与质量决定表征上限，批内负样本最常用</li>
+            <li>大批量训练需要梯度缓存或跨卡 AllGather 来扩充负样本</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="dpo" data-cat="loss">
+          <div class="entry-top">
+            <span class="entry-id">LOS-04</span>
+            <h3>直接偏好优化<small>DPO</small></h3>
+            <div class="entry-tags"><span>对齐</span><span>离线</span></div>
+          </div>
+          <div class="formula">L = −log σ( β·[log(π(y_w|x)/π_ref(y_w|x))
+              − log(π(y_l|x)/π_ref(y_l|x))] )</div>
+          <p>
+            从"奖励模型 + PPO"的框架中推导出闭式解，把偏好对齐化成一个二分类损失：
+            直接提高优选回答相对于参考模型的概率，压低劣选回答。
+            不需要单独训练奖励模型，也不需要在线采样，工程成本大幅降低。
+          </p>
+          <ul class="points">
+            <li>β 控制偏离参考模型的程度，常用 0.1~0.5</li>
+            <li>参考模型 π_ref 必须冻结，通常就是 SFT 后的模型</li>
+            <li>偏好数据质量优先于数量，标注噪声会直接反映在输出上</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- ================= 归一化与正则 ================= -->
+      <section class="group" id="normalization" data-group="normalization">
+        <div class="group-head">
+          <h2>归一化与正则</h2>
+          <span>Normalization &amp; Regularization / <b class="gcount">04</b></span>
+        </div>
+
+        <article class="entry reveal" id="batchnorm" data-cat="norm">
+          <div class="entry-top">
+            <span class="entry-id">NRM-01</span>
+            <h3>批归一化<small>BatchNorm</small></h3>
+            <div class="entry-tags"><span>卷积</span><span>批统计</span></div>
+          </div>
+          <div class="formula">x̂ = (x − μ_B)/√(σ_B² + ε)
+y = γ·x̂ + β</div>
+          <p>
+            在一个批次内对每个通道做标准化，再用可学习的缩放与偏移恢复表达能力。
+            它把每层输入固定在稳定分布上，允许更大的学习率，并带来轻微的正则效果。
+            但统计量依赖批次，训练与推理行为不一致。
+          </p>
+          <ul class="points">
+            <li>推理使用训练期累积的滑动均值与方差</li>
+            <li>小批量或序列模型上统计噪声大，效果不稳定</li>
+            <li>与 Dropout 同时使用时正则效果相互干扰</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="layernorm" data-cat="norm">
+          <div class="entry-top">
+            <span class="entry-id">NRM-02</span>
+            <h3>层归一化 / RMSNorm<small>LayerNorm / RMSNorm</small></h3>
+            <div class="entry-tags"><span>Transformer</span><span>逐样本</span></div>
+          </div>
+          <div class="formula">LayerNorm: x̂ = (x − μ)/√(σ² + ε)
+RMSNorm:  x̂ = x / √(mean(x²) + ε)</div>
+          <p>
+            对单个样本的特征维度做归一化，与批量大小无关，因此天然适配变长序列。
+            RMSNorm 去掉减均值这一步，只保留均方根缩放，少了若干归约操作，
+            在 LLM 中几乎不损失效果却更快。
+          </p>
+          <ul class="points">
+            <li>Pre-Norm 结构已成为大模型默认，训练更稳定</li>
+            <li>RMSNorm 通常不学习偏移项，只保留逐元素缩放 γ</li>
+            <li>归一化位置决定了残差主干是否干净</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="dropout" data-cat="norm">
+          <div class="entry-top">
+            <span class="entry-id">NRM-03</span>
+            <h3>随机失活<small>Dropout</small></h3>
+            <div class="entry-tags"><span>正则</span><span>集成</span></div>
+          </div>
+          <div class="formula">训练：rⱼ ~ Bernoulli(1−p)   y = (x⊙r)/(1−p)</div>
+          <p>
+            训练时以概率 p 随机置零神经元，并对其余部分放大 1/(1−p) 保持期望不变。
+            它阻止特征之间的共适应，可近似看作对指数多个子网络的隐式集成。
+            推理时不做任何操作。
+          </p>
+          <ul class="points">
+            <li>大模型预训练通常 p=0，只在微调小数据集时使用</li>
+            <li>与 BN 叠加会引入方差偏移，需调整两者位置</li>
+            <li>注意力中常用 DropPath / 随机深度替代</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="weight-decay" data-cat="norm">
+          <div class="entry-top">
+            <span class="entry-id">NRM-04</span>
+            <h3>权重衰减<small>Weight Decay</small></h3>
+            <div class="entry-tags"><span>正则</span><span>解耦</span></div>
+          </div>
+          <div class="formula">θₜ₊₁ = θₜ − η·(∇L(θₜ) + λ·θₜ)</div>
+          <p>
+            在损失中加入 L2 惩罚，等价于每步把参数按比例向零收缩。
+            对自适应优化器，若把 λθ 混入梯度，会被二阶矩归一化掉，
+            因此 AdamW 改为直接作用于参数，使衰减强度与梯度尺度解耦。
+          </p>
+          <ul class="points">
+            <li>偏置、归一化参数通常不施加衰减</li>
+            <li>λ=0.1 是 LLM 预训练的常用起点</li>
+            <li>衰减过强会压制长尾知识，表现为生成趋于保守</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- ================= 高效训练 ================= -->
+      <section class="group" id="efficient" data-group="efficient">
+        <div class="group-head">
+          <h2>高效训练</h2>
+          <span>Efficient Training / <b class="gcount">04</b></span>
+        </div>
+
+        <article class="entry reveal" id="lora" data-cat="efficient">
+          <div class="entry-top">
+            <span class="entry-id">EFF-01</span>
+            <h3>低秩适配<small>LoRA</small></h3>
+            <div class="entry-tags"><span>PEFT</span><span>微调</span></div>
+          </div>
+          <div class="formula">W' = W + ΔW = W + (α/r)·B·A
+A ∈ ℝ^{r×d_in}   B ∈ ℝ^{d_out×r},  r ≪ d</div>
+          <p>
+            冻结原始权重，只在旁路训练两个低秩矩阵的乘积。可训练参数量下降几个数量级，
+            优化器状态与梯度显存随之消失。由于 ΔW 可以与 W 合并，
+            推理时不会增加任何额外延迟。
+          </p>
+          <ul class="points">
+            <li>r 取 8~64；α 通常设为 r 或 2r，控制更新幅度</li>
+            <li>常用注入位置为 q、k、v、o 投影，必要时加入 FFN</li>
+            <li>多个 LoRA 权重可线性组合，便于按任务切换</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="qlora" data-cat="efficient">
+          <div class="entry-top">
+            <span class="entry-id">EFF-02</span>
+            <h3>量化低秩适配<small>QLoRA</small></h3>
+            <div class="entry-tags"><span>4bit</span><span>单卡</span></div>
+          </div>
+          <div class="formula">W → NF4(W)  (冻结)
+前向：dequant(W) + (α/r)·B·A</div>
+          <p>
+            把冻结的基座权重量化到 4bit（NF4），前向时临时反量化参与计算，
+            梯度只流向旁路的 LoRA 分支。配合双重量化与分页优化器，
+            单张消费级显卡即可微调数十亿参数的模型。
+          </p>
+          <ul class="points">
+            <li>NF4 是针对正态分布权重设计的 4bit 信息最优量化</li>
+            <li>计算 dtype 仍用 BF16，量化只作用于存储</li>
+            <li>反向传播不经过量化权重，精度损失主要来自前向</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="checkpointing" data-cat="efficient">
+          <div class="entry-top">
+            <span class="entry-id">EFF-03</span>
+            <h3>梯度检查点<small>Gradient Checkpointing</small></h3>
+            <div class="entry-tags"><span>显存</span><span>重算</span></div>
+          </div>
+          <div class="formula">显存 O(n) → O(√n)   ·   计算 +30% ~ +40%</div>
+          <p>
+            前向时不保存中间激活，只保留若干检查点；反向传播到某段时，
+            从最近的检查点重新前向计算该段激活。用额外计算换显存，
+            是长上下文训练能跑起来的必要手段。
+          </p>
+          <ul class="points">
+            <li>检查点间隔越小显存越省，重算开销越大</li>
+            <li>与 FlashAttention 等重计算算子叠加收益递减</li>
+            <li>对推理无影响，只在训练时启用</li>
+          </ul>
+        </article>
+
+        <article class="entry reveal" id="amp" data-cat="efficient">
+          <div class="entry-top">
+            <span class="entry-id">EFF-04</span>
+            <h3>混合精度训练<small>AMP / BF16</small></h3>
+            <div class="entry-tags"><span>数值</span><span>吞吐</span></div>
+          </div>
+          <div class="formula">前向/反向：BF16
+主权重与优化器状态：FP32
+FP16 需配合：loss × S，溢出时 S ← S/2</div>
+          <p>
+            矩阵乘用低精度张量核心加速，参数更新仍保持 FP32 精度。
+            BF16 与 FP32 指数范围相同，几乎不需要损失缩放；
+            FP16 精度更高但范围窄，必须依赖动态缩放避免梯度下溢。
+          </p>
+          <ul class="points">
+            <li>梯度需在 FP32 中累加，否则大量小梯度会被吞掉</li>
+            <li>LayerNorm、Softmax 等归约操作常在 FP32 中计算</li>
+            <li>BF16 吞吐与 FP16 相同，稳定性更好，优先选它</li>
+          </ul>
+        </article>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-word">潜<em>空间</em></div>
+        <p class="small">把深度学习的每一步拆到可以复现为止。内容持续修订，最后更新于 2026-11-19。</p>
+      </div>
+      <div>
+        <h5>Index</h5>
+        <ul>
+          <li><a href="algorithms.html">算法库</a></li>
+          <li><a href="training.html">训练手册</a></li>
+          <li><a href="lab.html">交互实验室</a></li>
+          <li><a href="index.html#roadmap">学习路径</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Topics</h5>
+        <ul>
+          <li><a href="algorithms.html#optimizers">优化器</a></li>
+          <li><a href="algorithms.html#architectures">网络架构</a></li>
+          <li><a href="algorithms.html#efficient">高效训练</a></li>
+          <li><a href="training.html#troubleshoot">故障排查</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 LATENT · 潜空间</span>
+      <span>Built for people who read the source.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/app.js" defer></script>
+</body>
+</html>
